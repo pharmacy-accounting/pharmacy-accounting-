@@ -34,7 +34,9 @@ button{background:linear-gradient(135deg,#0aa85c,#078047);color:#fff;font-weight
 <label>الدولة</label><select id="country"><option>مصر</option><option>السعودية</option><option>الإمارات</option><option>الكويت</option><option>الأردن</option><option>أخرى</option></select>
 <label>العملة</label><select id="currency"><option>جنيه مصري</option><option>ريال سعودي</option><option>درهم إماراتي</option><option>دينار كويتي</option><option>دينار أردني</option><option>دولار</option></select>
 <div id="owner" class="hidden"><p>أنت المالك: تحكم في الإعلان ورقم المطور عند كل المستخدمين</p>
-<input id="newDev" placeholder="رقم المطور"><input id="newBanner" placeholder="رابط صورة إعلان 1600x900">
+<input id="newDev" placeholder="رقم المطور">
+<label>📢 صورة الإعلان من هاتفك</label><input type="file" id="bannerFile" accept="image/*">
+<button onclick="uploadBanner()">رفع صورة الإعلان</button><p id="upMsg"></p>
 <button id="saveConfig">حفظ الإعلان ورقم المطور</button></div></div></div>
 
 <script>window.onerror=function(m){var e=document.getElementById("msg");if(e)e.textContent="خطأ: "+m;var l=document.getElementById("loading");if(l)l.textContent=""}</script><script type="module">
@@ -57,8 +59,14 @@ async function save(){if(user)await setDoc(doc(db,"pharmacies",user.uid),{state:
 onSnapshot(doc(db,"config","app"),s=>{let d=s.data()||{};banners=d.bannerImages||[];devPhone.textContent=d.developerPhone||"—";drawBanner()});
 function drawBanner(){banner.innerHTML=banners.length?`<img class="banner" src="${banners[bannerIdx%banners.length]}">`:`<div style="aspect-ratio:16/9;border:2px dashed #9fd3b2;border-radius:16px;display:flex;align-items:center;justify-content:center;color:#5b7a68;margin-top:10px;text-align:center">📢 مكان صورة الإعلان<br>1600 × 900</div>`}
 setInterval(()=>{bannerIdx++;drawBanner()},5000);
-saveConfig.onclick=async()=>{let d=(await getDoc(doc(db,"config","app"))).data()||{};let imgs=d.bannerImages||[];if(newBanner.value)imgs.push(newBanner.value);
-await setDoc(doc(db,"config","app"),{bannerImages:imgs,developerPhone:newDev.value||d.developerPhone||""});alert("تم الحفظ")};
+saveConfig.onclick=async()=>{let d=(await getDoc(doc(db,"config","app"))).data()||{};
+await setDoc(doc(db,"config","app"),{bannerImages:d.bannerImages||[],developerPhone:newDev.value||d.developerPhone||""});alert("تم الحفظ")};
+window.uploadBanner=()=>{let f=bannerFile.files[0];if(!f)return alert("اختر صورة الأول");upMsg.textContent="جاري الرفع...";
+let img=new Image();img.onload=async()=>{let c=document.createElement("canvas");let sc=Math.min(1,1600/img.width,900/img.height);
+c.width=img.width*sc;c.height=img.height*sc;c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+let url=c.toDataURL("image/jpeg",0.75);let d=(await getDoc(doc(db,"config","app"))).data()||{};let imgs=d.bannerImages||[];imgs.push(url);
+try{await setDoc(doc(db,"config","app"),{bannerImages:imgs,developerPhone:d.developerPhone||""});upMsg.textContent="✅ اترفعت، هتظهر عند كل المستخدمين"}
+catch(e){upMsg.textContent="الصورة كبيرة، جرّب صورة أصغر"}};img.src=URL.createObjectURL(f)};
 onAuthStateChanged(auth,async u=>{user=u;authEl();if(!u)return;let s=await getDoc(doc(db,"pharmacies",u.uid));if(s.exists())S={...S,...s.data().state};
 who.textContent=(S.pharmacyName||"صيدليتي")+" — "+(u.email===OWNER?"المالك والمطور":ident.value||u.email);owner.classList.toggle("hidden",u.email!==OWNER);render()});
 function authEl(){$("authBox").classList.toggle("hidden",!!user);$("appBox").classList.toggle("hidden",!user)}
