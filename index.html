@@ -1,18 +1,26 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>حسابات الصيدلية</title><style>
-body{font-family:system-ui;background:#07130d;color:#eafff2;margin:0;padding:16px} .card{background:#0d2417;border:1px solid #1e5c38;border-radius:18px;padding:16px;margin:12px auto;max-width:760px}
-input,select,button{width:100%;padding:13px;margin:6px 0;border-radius:12px;border:1px solid #2a7a4a;background:#081a10;color:#fff;font-size:16px;box-sizing:border-box}
-button{background:#0a8a4a;font-weight:700;cursor:pointer}.ghost{background:#123322}.row{display:flex;gap:8px}.row>*{flex:1}.hidden{display:none!important}
-.tabs{display:flex;gap:6px;overflow:auto}.tabs button{white-space:nowrap}.big{font-size:22px;font-weight:800}img.banner{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px}
+*{box-sizing:border-box}body{font-family:system-ui,'Segoe UI',Tahoma;background:linear-gradient(180deg,#e8f7ee,#f7fbf8);color:#123524;margin:0;padding:14px 14px 90px}
+.card{background:#fff;border:1px solid #d7ecdd;border-radius:22px;padding:18px;margin:12px auto;max-width:720px;box-shadow:0 8px 24px rgba(10,90,50,.08)}
+h1{color:#087a43;text-align:center}h3{color:#087a43;margin:4px 0 12px}
+input,select,button{width:100%;padding:14px;margin:6px 0;border-radius:14px;border:1.5px solid #bfe3cc;background:#fbfffc;color:#123524;font-size:16px}
+button{background:linear-gradient(135deg,#0aa85c,#078047);color:#fff;font-weight:800;border:0;cursor:pointer}
+.ghost{background:#eef7f1;color:#087a43;border:1.5px solid #bfe3cc}.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.hidden{display:none!important}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;background:transparent;border:0;box-shadow:none;padding:0}
+.tabs button{background:#fff;color:#123524;border:1px solid #d7ecdd;border-radius:18px;padding:16px 4px;font-size:14px;box-shadow:0 6px 16px rgba(10,90,50,.07)}
+.big{font-size:22px;font-weight:800;color:#087a43}img.banner{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:16px;margin-top:10px}
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sum div{background:#f0faf3;border-radius:16px;padding:14px;text-align:center}
+.sum b{display:block;font-size:20px;color:#087a43}.sum span{font-size:13px;color:#5b7a68}
+#who{font-size:18px;color:#087a43}
 </style></head><body>
-<div class="card" id="authBox"><p id="loading">جاري التحميل...</p><h1>💊 حسابات الصيدلية</h1><p>تسجيل الدخول برقم التليفون أو الإيميل</p>
+<div class="card" id="authBox" style="display:block"><p id="loading">جاري التحميل...</p><h1>💊 حسابات الصيدلية</h1><p>تسجيل الدخول برقم التليفون أو الإيميل</p>
 <div class="row"><button id="mPhone">رقم التليفون</button><button id="mEmail" class="ghost">الإيميل</button></div>
 <input id="ident" placeholder="01xxxxxxxxx" inputmode="tel"><input id="pass" type="password" placeholder="الباسورد">
 <input id="pname" placeholder="اسم الصيدلية (عند إنشاء حساب)">
 <button id="register">إنشاء حساب جديد</button><button id="login" class="ghost">تسجيل الدخول</button><p id="msg"></p></div>
 
 <div id="appBox" class="hidden"><div class="card"><div class="row"><b id="who"></b><button id="logout" class="ghost">تسجيل خروج</button></div>
-<label>الشهر</label><input type="month" id="month"><div id="banner"></div></div>
+<label>الشهر</label><input type="month" id="month"><div id="banner"></div><div class="sum" id="summary" style="margin-top:12px"></div></div>
 <div class="card tabs" id="tabs"></div><div class="card" id="view"></div>
 <div class="card"><h3>الإعدادات</h3><p>التواصل مع المطور: <b id="devPhone">—</b></p>
 <div id="owner" class="hidden"><p>أنت المالك: تحكم في الإعلان ورقم المطور عند كل المستخدمين</p>
@@ -44,8 +52,10 @@ await setDoc(doc(db,"config","app"),{bannerImages:imgs,developerPhone:newDev.val
 onAuthStateChanged(auth,async u=>{user=u;authEl();if(!u)return;let s=await getDoc(doc(db,"pharmacies",u.uid));if(s.exists())S={...S,...s.data().state};
 who.textContent=(S.pharmacyName||"صيدليتي")+" — "+(u.email===OWNER?"المالك والمطور":ident.value||u.email);owner.classList.toggle("hidden",u.email!==OWNER);render()});
 function authEl(){$("authBox").classList.toggle("hidden",!!user);$("appBox").classList.toggle("hidden",!user)}
-const TABS={revenue:"الإيراد",order:"الطلبيات",expense:"المصاريف",note:"الملاحظات",advance:"السلف",attendance:"حضور الموظفين",report:"تقرير الشهر"};
-function render(){tabs.innerHTML=Object.entries(TABS).map(([k,v])=>`<button onclick="setTab('${k}')">${v}</button>`).join("");view.innerHTML=body()}
+const TABS={revenue:"💰 الإيراد",order:"📦 الطلبيات",expense:"🧾 المصاريف",note:"📝 الملاحظات",advance:"💵 السلف",attendance:"حضور الموظفين",report:"تقرير الشهر"};
+function render(){let r=sum("revenue"),o=sum("order"),x=sum("expense"),pr=r/4;
+summary.innerHTML=`<div><span>إجمالي الإيراد</span><b>${r}</b></div><div><span>إجمالي الطلبيات</span><b>${o}</b></div><div><span>إجمالي المصاريف</span><b>${x}</b></div><div><span>صافي المكسب</span><b>${pr-x}</b></div>`;
+tabs.innerHTML=Object.entries(TABS).map(([k,v])=>`<button onclick="setTab('${k}')">${v}</button>`).join("");view.innerHTML=body()}
 window.setTab=k=>{tab=k;render()};month.onchange=render;
 const inMonth=e=>e.date.startsWith(month.value),sum=k=>S.entries.filter(e=>e.kind===k&&inMonth(e)).reduce((a,e)=>a+ +e.amount,0);
 function body(){
