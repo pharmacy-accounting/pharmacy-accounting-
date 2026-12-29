@@ -74,7 +74,7 @@ img.banner{height:150px;max-height:150px}
 input,select,button{padding:8px 10px;font-size:13px}
 body{font-size:13px}
 </style></head><body>
-<div class="card" id="authBox" style="display:block"><p id="loading">جاري التحميل...</p><h1>💊 حسابات الصيدلية</h1><p>تسجيل الدخول برقم التليفون أو الإيميل</p>
+<div class="card" id="authBox" style="display:block"><p id="loading">جاري التحميل...</p><h1>💊 حسابات الصيدلية</h1><p id="version">إصدار 2026-12-29-2</p><p>تسجيل الدخول برقم التليفون أو الإيميل</p>
 <div class="row"><button id="mPhone">رقم التليفون</button><button id="mEmail" class="ghost">الإيميل</button></div>
 <input id="ident" placeholder="01xxxxxxxxx" inputmode="tel"><input id="pass" type="password" placeholder="الباسورد">
 <input id="pname" placeholder="اسم الصيدلية (عند إنشاء حساب)">
@@ -126,7 +126,7 @@ body{font-size:13px}
 <label>اللغة / Language</label><select id="lang" onchange="setLang(this.value)"><option value="ar">العربية</option><option value="en">English</option></select>
 <label>الدولة</label><select id="country"><option>مصر</option><option>السعودية</option><option>الإمارات</option><option>الكويت</option><option>الأردن</option><option>أخرى</option></select>
 <label>العملة</label><select id="currency"><option>جنيه مصري</option><option>ريال سعودي</option><option>درهم إماراتي</option><option>دينار كويتي</option><option>دينار أردني</option><option>دولار</option></select>
-<div id="owner" class="hidden"><p>أنت المالك: تحكم في الإعلان ورقم المطور عند كل المستخدمين</p>
+<div id="owner" class="hidden"><p>أنت المالك: تحكم في الإعلان ورقم المطور عند كل المستخدمين</p><p class="big"><span>🟢 المتصلون بالبرنامج أونلاين حاليًا</span><b id="onlineCount">—</b></p>
 <input id="newDev" placeholder="رقم المطور"><label>📢 صورة الإعلان من هاتفك</label><input type="file" id="bannerFile" accept="image/*">
 <button onclick="uploadBanner()">رفع صورة الإعلان</button><p id="upMsg"></p><h4>🖼️ صور الإعلان المرفوعة</h4><div id="bannerList"></div>
 <button id="saveConfig">حفظ الإعلان ورقم المطور</button></div></div></div>
@@ -134,7 +134,7 @@ body{font-size:13px}
 <script>window.onerror=function(m){var e=document.getElementById("msg");if(e)e.textContent="خطأ: "+m;var l=document.getElementById("loading");if(l)l.textContent=""}</script><script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import{getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged,updatePassword,verifyBeforeUpdateEmail,updateEmail,reauthenticateWithCredential,EmailAuthProvider,sendPasswordResetEmail}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import{getFirestore,doc,getDoc,setDoc,onSnapshot}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import{getFirestore,doc,getDoc,setDoc,onSnapshot,collection,deleteDoc}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyBsiwMZVoAhs8szrkhcrY7rr-V0Kem4Ir0",authDomain:"pharmacy-accounting-33e90.firebaseapp.com",projectId:"pharmacy-accounting-33e90",storageBucket:"pharmacy-accounting-33e90.firebasestorage.app",messagingSenderId:"336758622711",appId:"1:336758622711:web:7633af43916deb135cc6f2",measurementId:"G-BTDM291J00"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);auth.languageCode="ar";
 const OWNER="mohamed.anwer7766@gmail.com";let mode="phone",user=null,tab="revenue",bannerIdx=0,banners=[];
@@ -174,7 +174,17 @@ catch(e){upMsg.textContent="الصورة كبيرة، جرّب أصغر"}};img.s
 window.delBanner=async i=>{if(!confirm("مسح الصورة دي عند كل المستخدمين؟"))return;
 let d=(await getDoc(doc(db,"config","app"))).data()||{};let imgs=d.bannerImages||[];imgs.splice(i,1);
 await setDoc(doc(db,"config","app"),{bannerImages:imgs,developerPhone:d.developerPhone||""})};
-onAuthStateChanged(auth,async u=>{user=u;authEl();if(!u)return;let s=await getDoc(doc(db,"pharmacies",u.uid));if(s.exists())S={...S,...s.data().state};
+
+let presenceTimer=null,unsubPresence=null;
+function startPresence(u){let beat=()=>setDoc(doc(db,"presence",u.uid),{lastSeen:Date.now()}).catch(()=>{});
+beat();clearInterval(presenceTimer);presenceTimer=setInterval(beat,30000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)beat()});
+if(u.email===OWNER){if(unsubPresence)unsubPresence();
+unsubPresence=onSnapshot(collection(db,"presence"),snap=>{let now=Date.now(),n=0;
+snap.forEach(d=>{if(now-(d.data().lastSeen||0)<90000)n++});
+let el=document.getElementById("onlineCount");if(el)el.textContent=n},
+()=>{let el=document.getElementById("onlineCount");if(el)el.textContent="فعّل قواعد Firestore الجديدة"})}}
+onAuthStateChanged(auth,async u=>{user=u;authEl();if(!u){clearInterval(presenceTimer);return}startPresence(u);let s=await getDoc(doc(db,"pharmacies",u.uid));if(s.exists())S={...S,...s.data().state};
 who.textContent=(S.pharmacyName||"صيدليتي")+" — "+(u.email===OWNER?"المالك والمطور":ident.value||u.email);owner.classList.toggle("hidden",u.email!==OWNER);render();showLogin()});
 function authEl(){$("authBox").classList.toggle("hidden",!!user);$("appBox").classList.toggle("hidden",!user)}
 const TABS={revenue:"💰 الإيراد",order:"📦 الطلبيات",expense:"🧾 المصاريف",note:"📝 الملاحظات",advance:"💵 السلف",attendance:"حضور الموظفين",report:"📊 تقرير الشهر",settings:"⚙️ الإعدادات"};
@@ -213,12 +223,14 @@ function render(){let r=sum("revenue"),o=sum("order"),x=sum("expense"),pr=r/4,sa
 summary.innerHTML=`<div class="hero"><span>صافي المكسب</span><b>${(pr-x-sal).toLocaleString(undefined,{maximumFractionDigits:2})}</b><span>الربح - المصاريف - المرتبات</span></div><div><span>📈 إجمالي الإيراد</span><b>${r.toLocaleString()}</b></div><div><span>🚚 إجمالي الطلبيات</span><b>${o.toLocaleString()}</b></div><div><span>🧾 إجمالي المصاريف</span><b>${x.toLocaleString()}</b></div><div><span>👥 المرتبات</span><b>${sal.toLocaleString(undefined,{maximumFractionDigits:2})}</b></div><div><span>الربح (الإيراد ÷ 4)</span><b>${pr.toLocaleString()}</b></div>`;fillProfile();
 settingsCard.classList.toggle('hidden',tab!=='settings');view.classList.toggle('hidden',tab==='settings');tabs.innerHTML=Object.entries(TABS).map(([k,v])=>`<button onclick="setTab('${k}')">${v}</button>`).join("");view.innerHTML=body()}
 window.setTab=k=>{tab=k;render()};month.onchange=render;
-const inMonth=e=>e.date.startsWith(month.value),sum=k=>S.entries.filter(e=>e.kind===k&&inMonth(e)).reduce((a,e)=>a+ +e.amount,0);
+const inMonth=e=>e.date.startsWith(month.value),sumAdv=l=>S.entries.filter(e=>e.kind==="advance"&&e.label===l&&inMonth(e)).reduce((a,e)=>a+ +e.amount,0),sum=k=>S.entries.filter(e=>e.kind===k&&inMonth(e)).reduce((a,e)=>a+ +e.amount,0);
 function body(){if(tab==="settings")return"";
  if(tab==="report"){let r=sum("revenue"),o=sum("order"),x=sum("expense"),p=r/4;
   let comp=S.companies.map(c=>`<div class="line"><span>🏢 ${c}</span><b>${S.entries.filter(e=>e.kind==="order"&&e.label===c&&inMonth(e)).reduce((a,e)=>a+ +e.amount,0).toLocaleString()}</b></div>`).join("");
   let emp=S.employees.map(empReport).join("");
-  return `<h3>📊 تقرير ${month.value}</h3><div class="line"><span>📈 إجمالي الإيراد</span><b>${r.toLocaleString()}</b></div><div class="line"><span>🚚 إجمالي الطلبيات</span><b>${o.toLocaleString()}</b></div><div class="line"><span>🧾 إجمالي المصاريف</span><b>${x.toLocaleString()}</b></div><div class="line"><span>الربح (الإيراد ÷ 4)</span><b>${p.toLocaleString()}</b></div><div class="line"><span>👥 إجمالي المرتبات</span><b>${totalSalaries().toFixed(2)}</b></div><p class="big"><span>💰 صافي المكسب</span><b>${(p-x-totalSalaries()).toFixed(2)}</b></p><h4>مسحوبات الشركات</h4>${comp}<h4>الموظفون والمرتبات</h4>${emp}`}
+  return `<h3>📊 تقرير ${month.value}</h3><div class="line"><span>📈 إجمالي الإيراد</span><b>${r.toLocaleString()}</b></div><div class="line"><span>🚚 إجمالي الطلبيات</span><b>${o.toLocaleString()}</b></div><div class="line"><span>🧾 إجمالي المصاريف</span><b>${x.toLocaleString()}</b></div><div class="line"><span>الربح (الإيراد ÷ 4)</span><b>${p.toLocaleString()}</b></div><div class="line"><span>👥 إجمالي المرتبات</span><b>${totalSalaries().toFixed(2)}</b></div><p class="big"><span>💰 صافي المكسب</span><b>${(p-x-totalSalaries()).toFixed(2)}</b></p>
+<div class="line"><span>👑 سلف صاحب الصيدلية</span><b>${sumAdv("👑 صاحب الصيدلية").toLocaleString()}</b></div>
+<p class="big"><span>💰 المكسب بعد سلف صاحب الصيدلية</span><b>${(p-x-totalSalaries()-sumAdv("👑 صاحب الصيدلية")).toFixed(2)}</b></p><h4>مسحوبات الشركات</h4>${comp}<h4>الموظفون والمرتبات</h4>${emp}`}
  if(tab==="attendance")return `<h3>حضور الموظفين</h3><div class="row"><input id="newEmp" placeholder="اسم موظف جديد"><button onclick="addEmp()">إضافة</button></div>`+
   S.employees.map((e,i)=>`<div class="card"><b>${e}</b><input type="date" id="d${i}" value="${month.value}-01">
   <select id="eq${i}"><option value="0">غائب</option><option value="0.5">نصف يوم</option><option value="1">يوم</option><option value="1.5">يوم + نصف</option><option value="2">يوم + يوم إضافي</option></select>
@@ -233,7 +245,8 @@ function body(){if(tab==="settings")return"";
  let label="";
  if(tab==="order")label=`<label>الشركة</label><select id="label">${S.companies.map(c=>`<option>${c}</option>`)}</select><div class="row"><input id="newLabel" placeholder="اسم شركة جديدة"><button onclick="addLabel('companies')">➕ إضافة شركة</button></div><h4>🏢 الشركات</h4>`+S.companies.map((c,i)=>`<div class="line"><span>🏢 ${c}</span><span style="display:flex;gap:6px"><button style="width:auto" onclick="editCompany(${i})">✏️ تعديل</button><button style="width:auto;background:#c62828" onclick="delCompany(${i})">🗑️ حذف</button></span></div>`).join("");
  if(tab==="expense")label=`<select id="label">${S.expenseTypes.map(c=>`<option>${c}</option>`)}</select><div class="row"><input id="newLabel" placeholder="نوع مصروف جديد"><button onclick="addLabel('expenseTypes')">إضافة نوع</button></div>`;
- if(tab==="advance")label=`<select id="label">${S.employees.map(c=>`<option>${c}</option>`)}</select>`;
+ if(tab==="advance")label=`<label>السلفة لمين؟</label><select id="label"><option>👑 صاحب الصيدلية</option>${S.employees.map(c=>`<option>${c}</option>`)}</select>
+<p class="big"><span>👑 مجموع سلف صاحب الصيدلية هذا الشهر</span><b>${S.entries.filter(e=>e.kind==="advance"&&e.label==="👑 صاحب الصيدلية"&&inMonth(e)).reduce((a,e)=>a+ +e.amount,0).toLocaleString()}</b></p>`;
  return `<h3>${TABS[tab]}</h3>${label}<input type="date" id="date" value="${new Date().toISOString().slice(0,10)}">
  <input type="number" id="amount" placeholder="المبلغ"><input id="note" placeholder="ملاحظة">
  <button onclick="addEntry()">حفظ</button>`+S.entries.map((e,i)=>({e,i})).filter(x=>x.e.kind===tab&&inMonth(x.e)).map(x=>`<div class="line"><span>${x.e.date} — ${x.e.label||""} — <b>${(+x.e.amount).toLocaleString()}</b> ${x.e.note||""}</span><span style="display:flex;gap:6px"><button style="width:auto" onclick="editEntry(${x.i})">✏️</button><button style="width:auto;background:#c62828" onclick="delEntry(${x.i})">🗑️</button></span></div>`).join("")}
