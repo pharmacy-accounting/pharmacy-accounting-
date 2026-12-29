@@ -11,17 +11,39 @@ button{background:var(--main);color:#fff;font-weight:800;border:0;cursor:pointer
 .big{font-size:22px;font-weight:800;color:var(--main)}img.banner{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:16px;margin-top:10px}
 .sum{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sum div{background:var(--bg);border-radius:16px;padding:14px;text-align:center}
 .sum b{display:block;font-size:20px;color:var(--main)}.sum span{font-size:13px;opacity:.75}#who{font-size:18px;color:var(--main)}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}</style></head><body>
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+body{background:#eef6f0;padding:0 14px 90px}
+.card{border:0;border-radius:28px;box-shadow:0 10px 30px rgba(0,80,45,.08);padding:20px}
+.topbar{background:linear-gradient(135deg,#07824d,#045c36);color:#fff;margin:0 -14px;padding:22px 18px;border-radius:0 0 28px 28px;display:flex;justify-content:space-between;align-items:center}
+.topbar b{font-size:24px}.logo{width:52px;height:52px;border-radius:16px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-size:30px}
+#who{color:#fff;font-size:14px;opacity:.9}
+.hero{background:linear-gradient(135deg,#07824d,#034d2e);color:#fff;border-radius:28px;padding:22px;grid-column:1/-1;text-align:right}
+.hero span{color:#d8f3e3}.hero b{color:#fff;font-size:38px}
+.sum div{background:#fff;border-radius:22px;box-shadow:0 6px 18px rgba(0,80,45,.06);text-align:right}
+.tabs button{border:0;border-radius:20px;box-shadow:0 6px 18px rgba(0,80,45,.07);font-weight:700}
+input,select{border:1px solid #cfe5d8;border-radius:16px;background:#fbfefd}
+button{border-radius:16px}
+#logout{width:auto;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.4)}
+#profileInfo{color:#456;font-size:14px;line-height:1.8}
+</style></head><body>
 <div class="card" id="authBox" style="display:block"><p id="loading">جاري التحميل...</p><h1>💊 حسابات الصيدلية</h1><p>تسجيل الدخول برقم التليفون أو الإيميل</p>
 <div class="row"><button id="mPhone">رقم التليفون</button><button id="mEmail" class="ghost">الإيميل</button></div>
 <input id="ident" placeholder="01xxxxxxxxx" inputmode="tel"><input id="pass" type="password" placeholder="الباسورد">
 <input id="pname" placeholder="اسم الصيدلية (عند إنشاء حساب)">
 <button id="register">إنشاء حساب جديد</button><button id="login" class="ghost">تسجيل الدخول</button><p id="msg"></p></div>
 
-<div id="appBox" class="hidden"><div class="card"><div class="row"><b id="who"></b><button id="logout" class="ghost">تسجيل خروج</button></div>
+<div id="appBox" class="hidden"><div class="topbar"><div><b id="appTitle">حسابات الصيدلية</b><div id="who"></div></div><div class="logo">⚗️</div><button id="logout">خروج</button></div><div class="card"><div id="profileInfo"></div>
 <label>الشهر</label><input type="month" id="month"><div id="banner"></div><div class="sum" id="summary" style="margin-top:12px"></div></div>
 <div class="card tabs" id="tabs"></div><div class="card" id="view"></div>
-<div class="card"><h3>الإعدادات</h3><p>التواصل مع المطور: <b id="devPhone">—</b></p>
+<div class="card"><h3>الإعدادات</h3><h4>🏥 بيانات الصيدلية</h4>
+<label>اسم الصيدلية</label><input id="setPName" placeholder="اسم الصيدلية">
+<label>اسم صاحب / مدير الصيدلية</label><input id="setOwner" placeholder="الاسم">
+<label>رقم تليفون الصيدلية</label><input id="setPhone" inputmode="tel" placeholder="01xxxxxxxxx">
+<label>العنوان</label><input id="setAddress" placeholder="العنوان بالتفصيل">
+<label>رقم الترخيص / السجل</label><input id="setLicense" placeholder="رقم الترخيص">
+<label>مواعيد العمل</label><input id="setHours" placeholder="مثال: 9 صباحًا - 12 منتصف الليل">
+<label>ملاحظات عن الصيدلية</label><input id="setNotes" placeholder="أي بيانات إضافية">
+<button onclick="saveProfile()">💾 حفظ بيانات الصيدلية</button><p id="profileMsg"></p><p>التواصل مع المطور: <b id="devPhone">—</b></p>
 <div class="row"><button onclick="contactDev('tel')">📞 اتصال بالمطور</button><button class="ghost" onclick="contactDev('wa')">💬 واتساب</button></div>
 <label>🎨 ثيمات البرنامج</label><div class="grid">
 <button style="background:#0aa85c" onclick="setTheme('green')">🌿 أخضر صيدلية</button>
@@ -50,7 +72,7 @@ import{getFirestore,doc,getDoc,setDoc,onSnapshot}from"https://www.gstatic.com/fi
 const firebaseConfig={apiKey:"AIzaSyBsiwMZVoAhs8szrkhcrY7rr-V0Kem4Ir0",authDomain:"pharmacy-accounting-33e90.firebaseapp.com",projectId:"pharmacy-accounting-33e90",storageBucket:"pharmacy-accounting-33e90.firebasestorage.app",messagingSenderId:"336758622711",appId:"1:336758622711:web:7633af43916deb135cc6f2",measurementId:"G-BTDM291J00"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const OWNER="mohamed.anwer7766@gmail.com";let mode="phone",user=null,tab="revenue",bannerIdx=0,banners=[];
-let S={pharmacyName:"",companies:["شركة 1"],expenseTypes:["إيجار","كهرباء","مياه"],employees:[],entries:[],attendance:{},rates:{}};
+let S={pharmacyName:"",profile:{},companies:["شركة 1"],expenseTypes:["إيجار","كهرباء","مياه"],employees:[],entries:[],attendance:{},rates:{}};
 const $=id=>document.getElementById(id);document.getElementById("loading").textContent="";$("month").value=new Date().toISOString().slice(0,7);
 mPhone.onclick=()=>{mode="phone";ident.placeholder="01xxxxxxxxx";ident.inputMode="tel"};
 mEmail.onclick=()=>{mode="email";ident.placeholder="email@example.com";ident.inputMode="email"};
@@ -79,8 +101,14 @@ onAuthStateChanged(auth,async u=>{user=u;authEl();if(!u)return;let s=await getDo
 who.textContent=(S.pharmacyName||"صيدليتي")+" — "+(u.email===OWNER?"المالك والمطور":ident.value||u.email);owner.classList.toggle("hidden",u.email!==OWNER);render()});
 function authEl(){$("authBox").classList.toggle("hidden",!!user);$("appBox").classList.toggle("hidden",!user)}
 const TABS={revenue:"💰 الإيراد",order:"📦 الطلبيات",expense:"🧾 المصاريف",note:"📝 الملاحظات",advance:"💵 السلف",attendance:"حضور الموظفين",report:"تقرير الشهر"};
+
+window.saveProfile=async()=>{S.pharmacyName=setPName.value.trim();S.profile={owner:setOwner.value.trim(),phone:setPhone.value.trim(),address:setAddress.value.trim(),license:setLicense.value.trim(),hours:setHours.value.trim(),notes:setNotes.value.trim()};await save();profileMsg.textContent="✅ تم حفظ بيانات الصيدلية";render()};
+function fillProfile(){let pr=S.profile||{};if(document.activeElement&&document.activeElement.id.startsWith("set"))return;
+setPName.value=S.pharmacyName||"";setOwner.value=pr.owner||"";setPhone.value=pr.phone||"";setAddress.value=pr.address||"";setLicense.value=pr.license||"";setHours.value=pr.hours||"";setNotes.value=pr.notes||"";
+appTitle.textContent=S.pharmacyName||"حسابات الصيدلية";
+profileInfo.innerHTML=[pr.owner&&"👤 "+pr.owner,pr.phone&&"📞 "+pr.phone,pr.address&&"📍 "+pr.address,pr.hours&&"🕘 "+pr.hours].filter(Boolean).join(" &nbsp;•&nbsp; ")}
 function render(){let r=sum("revenue"),o=sum("order"),x=sum("expense"),pr=r/4,sal=totalSalaries();
-summary.innerHTML=`<div><span>إجمالي الإيراد</span><b>${r}</b></div><div><span>إجمالي الطلبيات</span><b>${o}</b></div><div><span>إجمالي المصاريف</span><b>${x}</b></div><div><span>المرتبات</span><b>${sal.toFixed(2)}</b></div><div><span>الربح (الإيراد ÷ 4)</span><b>${pr}</b></div><div><span>صافي المكسب</span><b>${(pr-x-sal).toFixed(2)}</b></div>`;
+summary.innerHTML=`<div class="hero"><span>صافي المكسب</span><b>${(pr-x-sal).toLocaleString()}</b><span>الربح - المصاريف - المرتبات</span></div><div><span>📈 إجمالي الإيراد</span><b>${r.toLocaleString()}</b></div><div><span>🚚 إجمالي الطلبيات</span><b>${o.toLocaleString()}</b></div><div><span>🧾 إجمالي المصاريف</span><b>${x.toLocaleString()}</b></div><div><span>👥 المرتبات</span><b>${sal.toLocaleString()}</b></div><div><span>الربح (الإيراد ÷ 4)</span><b>${pr.toLocaleString()}</b></div>`;fillProfile();
 tabs.innerHTML=Object.entries(TABS).map(([k,v])=>`<button onclick="setTab('${k}')">${v}</button>`).join("");view.innerHTML=body()}
 window.setTab=k=>{tab=k;render()};month.onchange=render;
 const inMonth=e=>e.date.startsWith(month.value),sum=k=>S.entries.filter(e=>e.kind===k&&inMonth(e)).reduce((a,e)=>a+ +e.amount,0);
