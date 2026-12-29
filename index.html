@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>حسابات الصيدلية</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#087a43"><link rel="icon" href="icon-192.png"><style>*{box-sizing:border-box}:root{--main:#087a43;--bg:#e8f7ee;--card:#fff;--text:#123524}body.dark{--bg:#0b1710;--card:#12241a;--text:#eafff2}
+<title>حسابات الصيدلية</title><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#087a43"><link rel="icon" href="icon-192.png"><style>*{box-sizing:border-box}:root{--main:#087a43;--bg:#e8f7ee;--card:#fff;--text:#123524}body.dark{--bg:#0b1710;--card:#12241a;--text:#eafff2}
 body{font-family:system-ui,Tahoma;background:var(--bg);color:var(--text);margin:0;padding:14px}
 .card{background:var(--card);border:1px solid var(--main);border-radius:22px;padding:18px;margin:12px auto;max-width:720px;box-shadow:0 8px 24px rgba(0,0,0,.08)}
 h1,h3{color:var(--main)}h1{text-align:center}
@@ -36,6 +36,31 @@ img.banner{aspect-ratio:21/9;max-height:150px}
 .tabs{gap:8px}.tabs button{padding:11px 2px;font-size:13px;border-radius:16px}
 input,select,button{padding:11px;margin:4px 0}
 label{font-size:14px;font-weight:700}
+
+*{font-family:Cairo,system-ui,Tahoma,sans-serif!important}
+body{background:var(--bg);color:var(--text);padding:0 8px 12px;font-size:14px}
+.card{background:var(--card);color:var(--text);padding:10px 12px;margin:6px auto;border-radius:20px}
+.topbar{background:linear-gradient(135deg,var(--main),var(--main));color:#fff;padding:10px 14px;margin:0 -8px;border-radius:0 0 20px 20px}
+.topbar b{font-size:18px}.logo{width:36px;height:36px;font-size:20px;border-radius:12px}#who{font-size:11px}
+#profileInfo{color:var(--text);opacity:.8;font-size:12px}
+img.banner{height:92px;max-height:92px;aspect-ratio:auto;margin-top:6px;border-radius:14px}
+.sum{grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px!important}
+.sum div{background:var(--bg);color:var(--text);padding:8px 10px;border-radius:16px;box-shadow:none}
+.sum span{color:var(--text);opacity:.75;font-size:11px;font-weight:700}
+.sum b{color:var(--main);font-size:16px}
+.sum .hero{background:linear-gradient(135deg,var(--main),#00000055),var(--main)!important;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sum .hero b{font-size:26px}
+.tabs{grid-template-columns:repeat(4,1fr);gap:6px}
+.tabs button{background:var(--card);color:var(--text);padding:9px 1px;font-size:12px;border-radius:14px;min-height:44px}
+input,select{background:var(--bg);color:var(--text);border:1px solid var(--main);padding:9px 12px;font-size:14px;border-radius:14px}
+input::placeholder{color:var(--text);opacity:.55}
+button{padding:9px;font-size:14px}
+h1,h3,h4{color:var(--text);margin:6px 0}
+#view p,.line{background:var(--bg);color:var(--text);border-radius:14px;padding:9px 12px;margin:6px 0;display:flex;justify-content:space-between;gap:10px;font-weight:600}
+#view p.big{color:var(--text);font-size:16px;font-weight:900;border:1.5px solid var(--main)}
+.line b{color:var(--main)}
+label{color:var(--text);font-size:13px}
+.ghost{background:var(--card);color:var(--text)}
 </style></head><body>
 <div class="card" id="authBox" style="display:block"><p id="loading">جاري التحميل...</p><h1>💊 حسابات الصيدلية</h1><p>تسجيل الدخول برقم التليفون أو الإيميل</p>
 <div class="row"><button id="mPhone">رقم التليفون</button><button id="mEmail" class="ghost">الإيميل</button></div>
@@ -125,10 +150,9 @@ window.setTab=k=>{tab=k;render()};month.onchange=render;
 const inMonth=e=>e.date.startsWith(month.value),sum=k=>S.entries.filter(e=>e.kind===k&&inMonth(e)).reduce((a,e)=>a+ +e.amount,0);
 function body(){if(tab==="settings")return"";
  if(tab==="report"){let r=sum("revenue"),o=sum("order"),x=sum("expense"),p=r/4;
-  let comp=S.companies.map(c=>`<p>${c}: ${S.entries.filter(e=>e.kind==="order"&&e.label===c&&inMonth(e)).reduce((a,e)=>a+ +e.amount,0)}</p>`).join("");
+  let comp=S.companies.map(c=>`<div class="line"><span>🏢 ${c}</span><b>${S.entries.filter(e=>e.kind==="order"&&e.label===c&&inMonth(e)).reduce((a,e)=>a+ +e.amount,0).toLocaleString()}</b></div>`).join("");
   let emp=S.employees.map(empReport).join("");
-  return `<h3>تقرير ${month.value}</h3><p>إجمالي الإيراد: ${r}</p><p>إجمالي الطلبيات: ${o}</p><p>إجمالي المصاريف: ${x}</p>
-  <p class="big">الربح = الإيراد ÷ 4 = ${p}</p><p>إجمالي المرتبات: ${totalSalaries().toFixed(2)}</p><p class="big">صافي المكسب = الربح - المصاريف - المرتبات = ${(p-x-totalSalaries()).toFixed(2)}</p><h4>مسحوبات الشركات</h4>${comp}<h4>الموظفون والمرتبات</h4>${emp}`}
+  return `<h3>📊 تقرير ${month.value}</h3><div class="line"><span>📈 إجمالي الإيراد</span><b>${r.toLocaleString()}</b></div><div class="line"><span>🚚 إجمالي الطلبيات</span><b>${o.toLocaleString()}</b></div><div class="line"><span>🧾 إجمالي المصاريف</span><b>${x.toLocaleString()}</b></div><div class="line"><span>الربح (الإيراد ÷ 4)</span><b>${p.toLocaleString()}</b></div><div class="line"><span>👥 إجمالي المرتبات</span><b>${totalSalaries().toFixed(2)}</b></div><p class="big"><span>💰 صافي المكسب</span><b>${(p-x-totalSalaries()).toFixed(2)}</b></p><h4>مسحوبات الشركات</h4>${comp}<h4>الموظفون والمرتبات</h4>${emp}`}
  if(tab==="attendance")return `<h3>حضور الموظفين</h3><div class="row"><input id="newEmp" placeholder="اسم موظف جديد"><button onclick="addEmp()">إضافة</button></div>`+
   S.employees.map((e,i)=>`<div class="card"><b>${e}</b><input type="date" id="d${i}" value="${month.value}-01">
   <select id="eq${i}"><option value="0">غائب</option><option value="1">يوم</option><option value="1.5">يوم + نصف</option><option value="2">يوم + يوم إضافي</option></select>
