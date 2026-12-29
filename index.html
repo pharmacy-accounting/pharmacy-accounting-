@@ -1,13 +1,13 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>حسابات الصيدلية</title><style>
 *{box-sizing:border-box}:root{--main:var(--main);--bg:#e8f7ee;--card:#fff;--text:#123524}body.dark{--bg:#0b1710;--card:#12241a;--text:#eafff2}body{font-family:system-ui,'Segoe UI',Tahoma;background:var(--bg);color:var(--text);margin:0;padding:14px 14px 90px}
-.card{background:var(--card);border:1px solid #d7ecdd;border-radius:22px;padding:18px;margin:12px auto;max-width:720px;box-shadow:0 8px 24px rgba(10,90,50,.08)}
+.card{background:var(--card);border:1px solid var(--main);border-radius:22px;padding:18px;margin:12px auto;max-width:720px;box-shadow:0 8px 24px rgba(10,90,50,.08)}
 h1{color:var(--main);text-align:center}h3{color:var(--main);margin:4px 0 12px}
-input,select,button{width:100%;padding:14px;margin:6px 0;border-radius:14px;border:1.5px solid #bfe3cc;background:var(--card);color:var(--text);font-size:16px}
-button{background:linear-gradient(135deg,#0aa85c,#078047);color:#fff;font-weight:800;border:0;cursor:pointer}
-.ghost{background:#eef7f1;color:var(--main);border:1.5px solid #bfe3cc}.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.hidden{display:none!important}
+input,select,button{width:100%;padding:14px;margin:6px 0;border-radius:14px;border:1.5px solid var(--main);background:var(--card);color:var(--text);font-size:16px}
+button{background:var(--main);color:#fff;font-weight:800;border:0;cursor:pointer}
+.ghost{background:#eef7f1;color:var(--main);border:1.5px solid var(--main)}.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.hidden{display:none!important}
 .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;background:transparent;border:0;box-shadow:none;padding:0}
-.tabs button{background:var(--card);color:var(--text);border:1px solid #d7ecdd;border-radius:18px;padding:16px 4px;font-size:14px;box-shadow:0 6px 16px rgba(10,90,50,.07)}
+.tabs button{background:var(--card);color:var(--text);border:1px solid var(--main);border-radius:18px;padding:16px 4px;font-size:14px;box-shadow:0 6px 16px rgba(10,90,50,.07)}
 .big{font-size:22px;font-weight:800;color:var(--main)}img.banner{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:16px;margin-top:10px}
 .sum{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sum div{background:#f0faf3;border-radius:16px;padding:14px;text-align:center}
 .sum b{display:block;font-size:20px;color:var(--main)}.sum span{font-size:13px;color:#5b7a68}
@@ -37,6 +37,7 @@ button{background:linear-gradient(135deg,#0aa85c,#078047);color:#fff;font-weight
 <input id="newDev" placeholder="رقم المطور">
 <label>📢 صورة الإعلان من هاتفك</label><input type="file" id="bannerFile" accept="image/*">
 <button onclick="uploadBanner()">رفع صورة الإعلان</button><p id="upMsg"></p>
+<h4>🖼️ صور الإعلان المرفوعة</h4><div id="bannerList"></div>
 <button id="saveConfig">حفظ الإعلان ورقم المطور</button></div></div></div>
 
 <script>window.onerror=function(m){var e=document.getElementById("msg");if(e)e.textContent="خطأ: "+m;var l=document.getElementById("loading");if(l)l.textContent=""}</script><script type="module">
@@ -57,7 +58,11 @@ login.onclick=()=>signInWithEmailAndPassword(auth,emailOf(),pass.value).catch(er
 logout.onclick=()=>signOut(auth);
 async function save(){if(user)await setDoc(doc(db,"pharmacies",user.uid),{state:S,updatedAt:Date.now()})}
 onSnapshot(doc(db,"config","app"),s=>{let d=s.data()||{};banners=d.bannerImages||[];devPhone.textContent=d.developerPhone||"—";drawBanner()});
-function drawBanner(){banner.innerHTML=banners.length?`<img class="banner" src="${banners[bannerIdx%banners.length]}">`:`<div style="aspect-ratio:16/9;border:2px dashed #9fd3b2;border-radius:16px;display:flex;align-items:center;justify-content:center;color:#5b7a68;margin-top:10px;text-align:center">📢 مكان صورة الإعلان<br>1600 × 900</div>`}
+window.delBanner=async i=>{if(!confirm("مسح الصورة دي من الإعلان عند كل المستخدمين؟"))return;
+let d=(await getDoc(doc(db,"config","app"))).data()||{};let imgs=d.bannerImages||[];imgs.splice(i,1);
+await setDoc(doc(db,"config","app"),{bannerImages:imgs,developerPhone:d.developerPhone||""})};
+function drawBanner(){let bl=document.getElementById("bannerList");
+if(bl)bl.innerHTML=banners.length?banners.map((b,i)=>`<div class="row" style="margin:8px 0"><img src="${b}" style="width:110px;aspect-ratio:16/9;object-fit:cover;border-radius:10px" onerror="this.outerHTML='<span>⚠️ صورة لا تعمل</span>'"><button style="background:#c62828" onclick="delBanner(${i})">🗑️ مسح</button></div>`).join(""):"<p>لا توجد صور إعلان</p>";banner.innerHTML=banners.length?`<img class="banner" src="${banners[bannerIdx%banners.length]}" onerror="bannerIdx++;drawBanner()">`:`<div style="aspect-ratio:16/9;border:2px dashed #9fd3b2;border-radius:16px;display:flex;align-items:center;justify-content:center;color:#5b7a68;margin-top:10px;text-align:center">📢 مكان صورة الإعلان<br>1600 × 900</div>`}
 setInterval(()=>{bannerIdx++;drawBanner()},5000);
 saveConfig.onclick=async()=>{let d=(await getDoc(doc(db,"config","app"))).data()||{};
 await setDoc(doc(db,"config","app"),{bannerImages:d.bannerImages||[],developerPhone:newDev.value||d.developerPhone||""});alert("تم الحفظ")};
@@ -106,7 +111,9 @@ window.addLabel=async k=>{if(newLabel.value&&!S[k].includes(newLabel.value))S[k]
 window.addEmp=async()=>{if(newEmp.value)S.employees.push(newEmp.value);await save();render()};
 window.att=async i=>{let e=S.employees[i];S.attendance[document.getElementById("d"+i).value+":"+e]={equiv:+document.getElementById("eq"+i).value,shift:+document.getElementById("sh"+i).value};await save();render()};
 window.rate=async i=>{let e=S.employees[i];S.rates[month.value+":"+e]=+document.getElementById("rate"+i).value;S.rates["ded:"+month.value+":"+e]=document.getElementById("ded"+i).checked;await save();render()};
-window.setColor=c=>{document.documentElement.style.setProperty("--main",c);localStorage.color=c};
+window.setColor=c=>{document.documentElement.style.setProperty("--main",c);localStorage.color=c;
+let bg={"#087a43":"#e8f7ee","#1565c0":"#e3f0fb","#7b1fa2":"#f5e8fa","#00838f":"#e0f4f6"}[c]||"#e8f7ee";
+if(!document.body.classList.contains("dark"))document.documentElement.style.setProperty("--bg",bg);localStorage.bg=bg};
 window.toggleDark=()=>{document.body.classList.toggle("dark");localStorage.dark=document.body.classList.contains("dark")};
 window.setLang=l=>{document.documentElement.lang=l;document.documentElement.dir=l==="ar"?"rtl":"ltr";localStorage.lang=l};
 window.contactDev=t=>{let n=devPhone.textContent.replace(/\D/g,"");if(!n)return alert("رقم المطور لسه ما اتحطش");location.href=t==="tel"?"tel:+"+n:"https://wa.me/"+n};
