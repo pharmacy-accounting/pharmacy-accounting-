@@ -173,7 +173,7 @@ function body(){if(tab==="settings")return"";
   <label><input type="checkbox" id="ded${i}" style="width:auto"> خصم السلف من المرتب</label>
   <button onclick="rate(${i})">حفظ السعر</button>${empReport(e)}</div>`).join("");
  let label="";
- if(tab==="order")label=`<select id="label">${S.companies.map(c=>`<option>${c}</option>`)}</select><div class="row"><input id="newLabel" placeholder="شركة جديدة / تعديل"><button onclick="addLabel('companies')">إضافة شركة</button></div>`;
+ if(tab==="order")label=`<label>الشركة</label><select id="label">${S.companies.map(c=>`<option>${c}</option>`)}</select><div class="row"><input id="newLabel" placeholder="اسم شركة جديدة"><button onclick="addLabel('companies')">➕ إضافة شركة</button></div><h4>🏢 الشركات</h4>`+S.companies.map((c,i)=>`<div class="line"><span>🏢 ${c}</span><span style="display:flex;gap:6px"><button style="width:auto" onclick="editCompany(${i})">✏️ تعديل</button><button style="width:auto;background:#c62828" onclick="delCompany(${i})">🗑️ حذف</button></span></div>`).join("");
  if(tab==="expense")label=`<select id="label">${S.expenseTypes.map(c=>`<option>${c}</option>`)}</select><div class="row"><input id="newLabel" placeholder="نوع مصروف جديد"><button onclick="addLabel('expenseTypes')">إضافة نوع</button></div>`;
  if(tab==="advance")label=`<select id="label">${S.employees.map(c=>`<option>${c}</option>`)}</select>`;
  return `<h3>${TABS[tab]}</h3>${label}<input type="date" id="date" value="${new Date().toISOString().slice(0,10)}">
@@ -184,6 +184,12 @@ function empReport(e){let days=Object.entries(S.attendance).filter(([k])=>k.star
  let hrs=Object.entries(S.attendance).filter(([k])=>k.startsWith(month.value)&&k.endsWith(":"+e)).reduce((a,[,v])=>a+v.equiv*v.shift,0);
  let rate=+S.rates[month.value+":"+e]||0,salary=rate*hrs/26,adv=S.entries.filter(x=>x.kind==="advance"&&x.label===e&&inMonth(x)).reduce((a,x)=>a+ +x.amount,0);
  let ded=S.rates["ded:"+month.value+":"+e];return `<p>${e}: ${days} يوم، سلف ${adv}، المرتب ${salary.toFixed(2)}${ded?`، الصافي بعد السلف ${(salary-adv).toFixed(2)}`:""}</p>`}
+
+window.editCompany=async i=>{let old=S.companies[i],n=prompt("اسم الشركة الجديد:",old);if(!n||!n.trim()||n.trim()===old)return;n=n.trim();
+if(S.companies.includes(n))return alert("الشركة دي موجودة أصلًا");
+S.companies[i]=n;S.entries.forEach(e=>{if(e.kind==="order"&&e.label===old)e.label=n});await save();render()};
+window.delCompany=async i=>{let c=S.companies[i];if(!confirm("حذف شركة \""+c+"\"؟ الطلبيات المسجلة عليها هتفضل موجودة."))return;
+S.companies.splice(i,1);await save();render()};
 window.addEntry=async()=>{S.entries.push({kind:tab,date:date.value,amount:+amount.value||0,label:document.getElementById("label")?.value||"",note:note.value});await save();render()};
 window.addLabel=async k=>{if(newLabel.value&&!S[k].includes(newLabel.value))S[k].push(newLabel.value);await save();render()};
 window.addEmp=async()=>{if(newEmp.value)S.employees.push(newEmp.value);await save();render()};
