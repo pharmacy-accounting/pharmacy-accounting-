@@ -78,7 +78,11 @@ body{font-size:13px}
 <div class="row"><button id="mPhone">رقم التليفون</button><button id="mEmail" class="ghost">الإيميل</button></div>
 <input id="ident" placeholder="01xxxxxxxxx" inputmode="tel"><input id="pass" type="password" placeholder="الباسورد">
 <input id="pname" placeholder="اسم الصيدلية (عند إنشاء حساب)">
-<button id="register">إنشاء حساب جديد</button><button id="login" class="ghost">تسجيل الدخول</button><p id="msg"></p></div>
+<button id="register">إنشاء حساب جديد</button><button id="login" class="ghost">تسجيل الدخول</button>
+<button id="forgot" class="ghost" style="background:none;border:none;color:var(--main);font-weight:700">نسيت كلمة السر؟</button>
+<div id="resetBox" class="hidden"><p>اكتب الإيميل المسجل به الحساب، وهنبعتلك رسالة فيها رابط تغيير كلمة السر.</p>
+<input id="resetEmail" type="email" placeholder="email@example.com" inputmode="email">
+<button id="sendReset">📧 إرسال رسالة تغيير كلمة السر</button></div><p id="msg"></p></div>
 
 <div id="appBox" class="hidden"><div class="topbar"><div><b id="appTitle">حسابات الصيدلية</b><div id="who"></div></div><div class="logo">⚗️</div><button id="logout">خروج</button></div><div class="card"><div id="profileInfo"></div>
 <label>الشهر</label><input type="month" id="month"><div id="banner"></div><div class="sum" id="summary" style="margin-top:12px"></div></div>
@@ -91,7 +95,21 @@ body{font-size:13px}
 <label>رقم الترخيص / السجل</label><input id="setLicense" placeholder="رقم الترخيص">
 <label>مواعيد العمل</label><input id="setHours" placeholder="مثال: 9 صباحًا - 12 منتصف الليل">
 <label>ملاحظات عن الصيدلية</label><input id="setNotes" placeholder="أي بيانات إضافية">
-<button onclick="saveProfile()">💾 حفظ بيانات الصيدلية</button><p id="profileMsg"></p><p>التواصل مع المطور: <b id="devPhone">—</b></p>
+<button onclick="saveProfile()">💾 حفظ بيانات الصيدلية</button><p id="profileMsg"></p><h4>🔐 حساب الدخول</h4>
+<p>الدخول الحالي: <b id="curLogin">—</b></p>
+<label>الباسورد الحالي (للتأكيد)</label><input type="password" id="curPass" placeholder="الباسورد الحالي">
+<label>باسورد جديد</label><input type="password" id="newPass" placeholder="6 حروف أو أرقام على الأقل">
+<button onclick="changePass()">🔑 تغيير الباسورد</button>
+<label>إيميل جديد للدخول</label><input type="email" id="newEmail" placeholder="email@example.com">
+<button onclick="changeEmail()">✉️ تغيير الإيميل</button>
+<label>رقم تليفون جديد للدخول</label><input type="tel" id="newPhoneLogin" inputmode="tel" placeholder="01xxxxxxxxx">
+<button onclick="changePhoneLogin()">📱 تغيير رقم تليفون الدخول</button>
+<p id="accMsg"></p>
+<h4>💾 نسخة احتياطية من البيانات</h4>
+<button onclick="exportData()">⬇️ تنزيل البيانات على الهاتف</button>
+<label>استرداد من نسخة سابقة</label><input type="file" id="importFile" accept=".json,application/json">
+<button class="ghost" onclick="importData()">⬆️ استرداد البيانات</button>
+<p id="backupMsg"></p><p>التواصل مع المطور: <b id="devPhone">—</b></p>
 <div class="row"><button onclick="contactDev('tel')">📞 اتصال بالمطور</button><button class="ghost" onclick="contactDev('wa')">💬 واتساب</button></div>
 <label>🎨 ثيمات البرنامج</label><div class="grid">
 <button style="background:#0aa85c" onclick="setTheme('green')">🌿 أخضر صيدلية</button>
@@ -115,10 +133,10 @@ body{font-size:13px}
 
 <script>window.onerror=function(m){var e=document.getElementById("msg");if(e)e.textContent="خطأ: "+m;var l=document.getElementById("loading");if(l)l.textContent=""}</script><script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import{getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import{getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged,updatePassword,verifyBeforeUpdateEmail,updateEmail,reauthenticateWithCredential,EmailAuthProvider,sendPasswordResetEmail}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import{getFirestore,doc,getDoc,setDoc,onSnapshot}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyBsiwMZVoAhs8szrkhcrY7rr-V0Kem4Ir0",authDomain:"pharmacy-accounting-33e90.firebaseapp.com",projectId:"pharmacy-accounting-33e90",storageBucket:"pharmacy-accounting-33e90.firebasestorage.app",messagingSenderId:"336758622711",appId:"1:336758622711:web:7633af43916deb135cc6f2",measurementId:"G-BTDM291J00"};
-const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);auth.languageCode="ar";
 const OWNER="mohamed.anwer7766@gmail.com";let mode="phone",user=null,tab="revenue",bannerIdx=0,banners=[];
 let S={pharmacyName:"",profile:{},companies:["شركة 1"],expenseTypes:["إيجار","كهرباء","مياه"],employees:[],entries:[],attendance:{},rates:{}};
 const $=id=>document.getElementById(id);document.getElementById("loading").textContent="";$("month").value=new Date().toISOString().slice(0,7);
@@ -129,6 +147,17 @@ const err=e=>msg.textContent={"auth/email-already-in-use":"الحساب موجو
 register.onclick=async()=>{try{let c=await createUserWithEmailAndPassword(auth,emailOf(),pass.value);S.pharmacyName=pname.value;await save()}catch(e){err(e)}};
 login.onclick=()=>signInWithEmailAndPassword(auth,emailOf(),pass.value).catch(err);
 logout.onclick=()=>signOut(auth);
+forgot.onclick=()=>{resetBox.classList.toggle("hidden");
+if(mode==="email"&&ident.value.includes("@"))resetEmail.value=ident.value.trim();
+if(!resetBox.classList.contains("hidden"))resetEmail.focus()};
+sendReset.onclick=async()=>{let em=resetEmail.value.trim().toLowerCase();
+if(!em.includes("@")){msg.textContent="⚠️ اكتب الإيميل المسجل به الحساب";return}
+sendReset.disabled=true;msg.textContent="جاري إرسال الرسالة...";
+try{await sendPasswordResetEmail(auth,em);
+msg.textContent="✅ اتبعتت رسالة تغيير كلمة السر على "+em+" — افتح الإيميل واضغط الرابط، وبص في الرسائل غير المرغوبة لو ما لقيتهاش"}
+catch(e){msg.textContent="⚠️ "+({"auth/invalid-email":"الإيميل مش صحيح","auth/user-not-found":"الإيميل ده مش مسجل به حساب","auth/too-many-requests":"طلبات كتير، استنى شوية وجرّب تاني"}[e.code]||e.message)}
+sendReset.disabled=false};
+
 async function save(){if(user)await setDoc(doc(db,"pharmacies",user.uid),{state:S,updatedAt:Date.now()})}
 onSnapshot(doc(db,"config","app"),s=>{let d=s.data()||{};banners=d.bannerImages||[];devPhone.textContent=d.developerPhone||"—";drawBanner()});
 function drawBanner(){let bl=document.getElementById("bannerList");
@@ -146,10 +175,35 @@ window.delBanner=async i=>{if(!confirm("مسح الصورة دي عند كل ا�
 let d=(await getDoc(doc(db,"config","app"))).data()||{};let imgs=d.bannerImages||[];imgs.splice(i,1);
 await setDoc(doc(db,"config","app"),{bannerImages:imgs,developerPhone:d.developerPhone||""})};
 onAuthStateChanged(auth,async u=>{user=u;authEl();if(!u)return;let s=await getDoc(doc(db,"pharmacies",u.uid));if(s.exists())S={...S,...s.data().state};
-who.textContent=(S.pharmacyName||"صيدليتي")+" — "+(u.email===OWNER?"المالك والمطور":ident.value||u.email);owner.classList.toggle("hidden",u.email!==OWNER);render()});
+who.textContent=(S.pharmacyName||"صيدليتي")+" — "+(u.email===OWNER?"المالك والمطور":ident.value||u.email);owner.classList.toggle("hidden",u.email!==OWNER);render();showLogin()});
 function authEl(){$("authBox").classList.toggle("hidden",!!user);$("appBox").classList.toggle("hidden",!user)}
 const TABS={revenue:"💰 الإيراد",order:"📦 الطلبيات",expense:"🧾 المصاريف",note:"📝 الملاحظات",advance:"💵 السلف",attendance:"حضور الموظفين",report:"📊 تقرير الشهر",settings:"⚙️ الإعدادات"};
 
+
+function showLogin(){let el=document.getElementById("curLogin");if(!el||!user)return;
+el.textContent=user.email.endsWith("@phone.pharmacy-accounting.app")?"رقم تليفون: 0"+user.email.split("@")[0].slice(2):"إيميل: "+user.email}
+async function reauth(){if(!curPass.value)throw new Error("اكتب الباسورد الحالي الأول");
+await reauthenticateWithCredential(user,EmailAuthProvider.credential(user.email,curPass.value))}
+const accErr=e=>accMsg.textContent="⚠️ "+({"auth/wrong-password":"الباسورد الحالي غلط","auth/invalid-credential":"الباسورد الحالي غلط","auth/weak-password":"الباسورد الجديد 6 على الأقل","auth/email-already-in-use":"الإيميل أو الرقم ده مستخدم في حساب تاني","auth/invalid-email":"الإيميل مش صحيح","auth/requires-recent-login":"سجل خروج ودخول تاني وبعدين جرّب"}[e.code]||e.message);
+window.changePass=async()=>{try{if(newPass.value.length<6)return accMsg.textContent="⚠️ الباسورد الجديد 6 على الأقل";
+await reauth();await updatePassword(user,newPass.value);newPass.value="";accMsg.textContent="✅ اتغير الباسورد"}catch(e){accErr(e)}};
+window.changeEmail=async()=>{try{let em=newEmail.value.trim().toLowerCase();if(!em.includes("@"))return accMsg.textContent="⚠️ اكتب إيميل صحيح";
+await reauth();await verifyBeforeUpdateEmail(user,em);
+accMsg.textContent="✅ اتبعت رابط تأكيد على الإيميل الجديد، افتحه واضغط الرابط وبعدين سجل دخول بالإيميل الجديد"}catch(e){accErr(e)}};
+window.changePhoneLogin=async()=>{try{let d=newPhoneLogin.value.replace(/\D/g,"");if(d.startsWith("20"))d=d.slice(2);if(d.startsWith("0"))d=d.slice(1);
+if(d.length<10)return accMsg.textContent="⚠️ اكتب رقم تليفون صحيح";
+await reauth();await updateEmail(user,"20"+d+"@phone.pharmacy-accounting.app");showLogin();
+accMsg.textContent="✅ اتغير رقم الدخول، سجل دخول بعد كده بالرقم الجديد"}catch(e){accErr(e)}};
+window.exportData=()=>{let data={app:"pharmacy-accounting",version:1,exportedAt:new Date().toISOString(),state:S};
+let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
+a.download="pharmacy-backup-"+new Date().toISOString().slice(0,10)+".json";a.click();URL.revokeObjectURL(a.href);
+backupMsg.textContent="✅ نزلت نسخة البيانات على هاتفك"};
+window.importData=()=>{let f=importFile.files[0];if(!f)return backupMsg.textContent="⚠️ اختر ملف النسخة الأول";
+let r=new FileReader();r.onload=async()=>{try{let d=JSON.parse(r.result),st=d.state||d;
+if(!st||!Array.isArray(st.entries))throw 0;
+if(!confirm("استرداد النسخة دي هيستبدل البيانات الحالية كلها، متأكد؟"))return;
+S={...S,...st};await save();render();backupMsg.textContent="✅ تم استرداد البيانات"}
+catch(e){backupMsg.textContent="⚠️ الملف ده مش نسخة بيانات صحيحة"}};r.readAsText(f)};
 window.saveProfile=async()=>{S.pharmacyName=setPName.value.trim();S.profile={owner:setOwner.value.trim(),phone:setPhone.value.trim(),address:setAddress.value.trim(),license:setLicense.value.trim(),hours:setHours.value.trim(),notes:setNotes.value.trim()};await save();profileMsg.textContent="✅ تم حفظ بيانات الصيدلية";render()};
 function fillProfile(){let pr=S.profile||{};if(document.activeElement&&document.activeElement.id.startsWith("set"))return;
 setPName.value=S.pharmacyName||"";setOwner.value=pr.owner||"";setPhone.value=pr.phone||"";setAddress.value=pr.address||"";setLicense.value=pr.license||"";setHours.value=pr.hours||"";setNotes.value=pr.notes||"";
