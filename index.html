@@ -167,11 +167,15 @@ function body(){if(tab==="settings")return"";
   return `<h3>📊 تقرير ${month.value}</h3><div class="line"><span>📈 إجمالي الإيراد</span><b>${r.toLocaleString()}</b></div><div class="line"><span>🚚 إجمالي الطلبيات</span><b>${o.toLocaleString()}</b></div><div class="line"><span>🧾 إجمالي المصاريف</span><b>${x.toLocaleString()}</b></div><div class="line"><span>الربح (الإيراد ÷ 4)</span><b>${p.toLocaleString()}</b></div><div class="line"><span>👥 إجمالي المرتبات</span><b>${totalSalaries().toFixed(2)}</b></div><p class="big"><span>💰 صافي المكسب</span><b>${(p-x-totalSalaries()).toFixed(2)}</b></p><h4>مسحوبات الشركات</h4>${comp}<h4>الموظفون والمرتبات</h4>${emp}`}
  if(tab==="attendance")return `<h3>حضور الموظفين</h3><div class="row"><input id="newEmp" placeholder="اسم موظف جديد"><button onclick="addEmp()">إضافة</button></div>`+
   S.employees.map((e,i)=>`<div class="card"><b>${e}</b><input type="date" id="d${i}" value="${month.value}-01">
-  <select id="eq${i}"><option value="0">غائب</option><option value="1">يوم</option><option value="1.5">يوم + نصف</option><option value="2">يوم + يوم إضافي</option></select>
-  <select id="sh${i}"><option>8</option><option>12</option></select><button onclick="att(${i})">حفظ اليوم</button>
-  <label>سعر الساعة هذا الشهر</label><input type="number" id="rate${i}" value="${S.rates[month.value+":"+e]||""}">
+  <select id="eq${i}"><option value="0">غائب</option><option value="0.5">نصف يوم</option><option value="1">يوم</option><option value="1.5">يوم + نصف</option><option value="2">يوم + يوم إضافي</option></select>
+  <label>شيفت اليوم</label><select id="sh${i}"><option>8</option><option>12</option></select>
+  <label>أو عدد ساعات فقط (اختياري، بدل اختيار اليوم)</label><input type="number" step="0.5" id="hrs${i}" placeholder="مثال: 1 أو 3 أو 4 ساعات">
+  <button onclick="att(${i})">حفظ اليوم</button>
+  <label>طريقة حساب المرتب</label><select id="mode${i}"><option value="hourly" ${S.rates["mode:"+month.value+":"+e]!=="fixed"?"selected":""}>بالساعة الشهرية</option><option value="fixed" ${S.rates["mode:"+month.value+":"+e]==="fixed"?"selected":""}>مرتب ثابت</option></select>
+  <label>سعر الساعة الشهرية</label><input type="number" id="rate${i}" value="${S.rates[month.value+":"+e]||""}" placeholder="مثال: 1500">
+  <label>المرتب الثابت</label><input type="number" id="fixed${i}" value="${S.rates["fixed:"+month.value+":"+e]||""}" placeholder="مثال: 2600">
   <label><input type="checkbox" id="ded${i}" style="width:auto"> خصم السلف من المرتب</label>
-  <button onclick="rate(${i})">حفظ السعر</button>${attList(e,i)}${empReport(e)}</div>`).join("");
+  <button onclick="rate(${i})">حفظ طريقة المرتب</button>${attList(e,i)}${empReport(e)}</div>`).join("");
  let label="";
  if(tab==="order")label=`<label>الشركة</label><select id="label">${S.companies.map(c=>`<option>${c}</option>`)}</select><div class="row"><input id="newLabel" placeholder="اسم شركة جديدة"><button onclick="addLabel('companies')">➕ إضافة شركة</button></div><h4>🏢 الشركات</h4>`+S.companies.map((c,i)=>`<div class="line"><span>🏢 ${c}</span><span style="display:flex;gap:6px"><button style="width:auto" onclick="editCompany(${i})">✏️ تعديل</button><button style="width:auto;background:#c62828" onclick="delCompany(${i})">🗑️ حذف</button></span></div>`).join("");
  if(tab==="expense")label=`<select id="label">${S.expenseTypes.map(c=>`<option>${c}</option>`)}</select><div class="row"><input id="newLabel" placeholder="نوع مصروف جديد"><button onclick="addLabel('expenseTypes')">إضافة نوع</button></div>`;
@@ -179,11 +183,17 @@ function body(){if(tab==="settings")return"";
  return `<h3>${TABS[tab]}</h3>${label}<input type="date" id="date" value="${new Date().toISOString().slice(0,10)}">
  <input type="number" id="amount" placeholder="المبلغ"><input id="note" placeholder="ملاحظة">
  <button onclick="addEntry()">حفظ</button>`+S.entries.map((e,i)=>({e,i})).filter(x=>x.e.kind===tab&&inMonth(x.e)).map(x=>`<div class="line"><span>${x.e.date} — ${x.e.label||""} — <b>${(+x.e.amount).toLocaleString()}</b> ${x.e.note||""}</span><span style="display:flex;gap:6px"><button style="width:auto" onclick="editEntry(${x.i})">✏️</button><button style="width:auto;background:#c62828" onclick="delEntry(${x.i})">🗑️</button></span></div>`).join("")}
-function totalSalaries(){return S.employees.reduce((a,e)=>{let hrs=Object.entries(S.attendance).filter(([k])=>k.startsWith(month.value)&&k.endsWith(":"+e)).reduce((t,[,v])=>t+v.equiv*v.shift,0);return a+(+S.rates[month.value+":"+e]||0)*hrs/26},0)}
-function empReport(e){let days=Object.entries(S.attendance).filter(([k])=>k.startsWith(month.value)&&k.endsWith(":"+e)).reduce((a,[,v])=>a+v.equiv,0);
- let hrs=Object.entries(S.attendance).filter(([k])=>k.startsWith(month.value)&&k.endsWith(":"+e)).reduce((a,[,v])=>a+v.equiv*v.shift,0);
- let rate=+S.rates[month.value+":"+e]||0,salary=rate*hrs/26,adv=S.entries.filter(x=>x.kind==="advance"&&x.label===e&&inMonth(x)).reduce((a,x)=>a+ +x.amount,0);
- let ded=S.rates["ded:"+month.value+":"+e];return `<p>${e}: ${days} يوم، سلف ${adv}، المرتب ${salary.toFixed(2)}${ded?`، الصافي بعد السلف ${(salary-adv).toFixed(2)}`:""}</p>`}
+function empStats(e){let rows=Object.entries(S.attendance).filter(([k])=>k.startsWith(month.value)&&k.endsWith(":"+e)).map(([,v])=>v);
+let hrs=rows.reduce((a,v)=>a+(v.hours!=null?+v.hours:v.equiv*v.shift),0);
+let days=rows.reduce((a,v)=>a+(v.hours!=null?+v.hours/(v.shift||8):+v.equiv),0);return{hrs,days}}
+function salaryOf(e){let{hrs,days}=empStats(e);
+if(S.rates["mode:"+month.value+":"+e]==="fixed")return(+S.rates["fixed:"+month.value+":"+e]||0)*days/26;
+return(+S.rates[month.value+":"+e]||0)*hrs/26}
+function totalSalaries(){return S.employees.reduce((a,e)=>a+salaryOf(e),0)}
+function empReport(e){let{hrs,days}=empStats(e),salary=salaryOf(e),
+adv=S.entries.filter(x=>x.kind==="advance"&&x.label===e&&inMonth(x)).reduce((a,x)=>a+ +x.amount,0);
+let ded=S.rates["ded:"+month.value+":"+e],mode=S.rates["mode:"+month.value+":"+e]==="fixed"?"مرتب ثابت "+(S.rates["fixed:"+month.value+":"+e]||0):"بالساعة الشهرية "+(S.rates[month.value+":"+e]||0);
+return `<p>${e}: ${days.toFixed(2)} يوم، ${hrs} ساعة، ${mode}، سلف ${adv}، المرتب ${salary.toFixed(2)}${ded?`، الصافي بعد السلف ${(salary-adv).toFixed(2)}`:""}</p>`}
 
 
 window.editEntry=async i=>{let e=S.entries[i];
@@ -196,8 +206,8 @@ window.delEntry=async i=>{let e=S.entries[i];if(!confirm("حذف المدخل د
 S.entries.splice(i,1);await save();render()};
 function attList(e,i){let rows=Object.entries(S.attendance).filter(([k])=>k.startsWith(month.value)&&k.endsWith(":"+e)).sort();
 if(!rows.length)return"";return "<h4>أيام مسجلة هذا الشهر</h4>"+rows.map(([k,v])=>{let d=k.slice(0,10);
-return `<div class="line"><span>${d} — ${v.equiv==0?"غائب":v.equiv+" يوم"} — شيفت ${v.shift} ساعة</span><span style="display:flex;gap:6px"><button style="width:auto" onclick="editAtt(${i},'${d}',${v.equiv},${v.shift})">✏️</button><button style="width:auto;background:#c62828" onclick="delAtt('${k.replace(/'/g,"\\'")}')">🗑️</button></span></div>`}).join("")}
-window.editAtt=(i,d,eq,sh)=>{document.getElementById("d"+i).value=d;document.getElementById("eq"+i).value=eq;document.getElementById("sh"+i).value=sh;
+return `<div class="line"><span>${d} — ${v.hours!=null?v.hours+" ساعة":v.equiv==0?"غائب":v.equiv+" يوم"} — شيفت ${v.shift} ساعة</span><span style="display:flex;gap:6px"><button style="width:auto" onclick="editAtt(${i},'${d}',${v.equiv},${v.shift},${v.hours!=null?v.hours:"''"})">✏️</button><button style="width:auto;background:#c62828" onclick="delAtt('${k.replace(/'/g,"\\'")}')">🗑️</button></span></div>`}).join("")}
+window.editAtt=(i,d,eq,sh,h)=>{document.getElementById("d"+i).value=d;document.getElementById("eq"+i).value=eq;document.getElementById("sh"+i).value=sh;document.getElementById("hrs"+i).value=h??"";
 document.getElementById("d"+i).scrollIntoView({behavior:"smooth"});alert("عدّل اليوم أو الشيفت واضغط حفظ اليوم")};
 window.delAtt=async k=>{if(!confirm("حذف يوم الحضور ده؟"))return;delete S.attendance[k];await save();render()};
 window.editCompany=async i=>{let old=S.companies[i],n=prompt("اسم الشركة الجديد:",old);if(!n||!n.trim()||n.trim()===old)return;n=n.trim();
@@ -208,8 +218,10 @@ S.companies.splice(i,1);await save();render()};
 window.addEntry=async()=>{S.entries.push({kind:tab,date:date.value,amount:+amount.value||0,label:document.getElementById("label")?.value||"",note:note.value});await save();render()};
 window.addLabel=async k=>{if(newLabel.value&&!S[k].includes(newLabel.value))S[k].push(newLabel.value);await save();render()};
 window.addEmp=async()=>{if(newEmp.value)S.employees.push(newEmp.value);await save();render()};
-window.att=async i=>{let e=S.employees[i];S.attendance[document.getElementById("d"+i).value+":"+e]={equiv:+document.getElementById("eq"+i).value,shift:+document.getElementById("sh"+i).value};await save();render()};
-window.rate=async i=>{let e=S.employees[i];S.rates[month.value+":"+e]=+document.getElementById("rate"+i).value;S.rates["ded:"+month.value+":"+e]=document.getElementById("ded"+i).checked;await save();render()};
+window.att=async i=>{let e=S.employees[i],h=document.getElementById("hrs"+i).value,sh=+document.getElementById("sh"+i).value;
+let rec={equiv:+document.getElementById("eq"+i).value,shift:sh};if(h!==""&&+h>=0){rec.hours=+h;rec.equiv=+h/sh}
+S.attendance[document.getElementById("d"+i).value+":"+e]=rec;await save();render()};
+window.rate=async i=>{let e=S.employees[i];S.rates[month.value+":"+e]=+document.getElementById("rate"+i).value;S.rates["fixed:"+month.value+":"+e]=+document.getElementById("fixed"+i).value;S.rates["mode:"+month.value+":"+e]=document.getElementById("mode"+i).value;S.rates["ded:"+month.value+":"+e]=document.getElementById("ded"+i).checked;await save();render()};
 window.setTheme=t=>{let T={green:["#087a43","#e8f7ee","#ffffff","#123524"],blue:["#1565c0","#e3f0fb","#ffffff","#10283f"],purple:["#7b1fa2","#f5e8fa","#ffffff","#2c1238"],orange:["#ef6c00","#fff0e0","#ffffff","#3a2200"],pink:["#d81b60","#fde8f0","#ffffff","#3a1020"],teal:["#00838f","#e0f4f6","#ffffff","#07333a"],nightGreen:["#2ecc71","#0b1710","#12241a","#eafff2"],nightBlue:["#42a5f5","#0d1b2e","#16283f","#e8f2ff"],blackGold:["#f5c542","#111111","#1e1e1e","#fff6dd"],brown:["#6d4c41","#f3e9e2","#ffffff","#2e1d16"]}[t];if(!T)return;
 let r=document.documentElement.style;r.setProperty("--main",T[0]);r.setProperty("--bg",T[1]);r.setProperty("--card",T[2]);r.setProperty("--text",T[3]);
 document.body.classList.remove("dark");localStorage.theme=t};
