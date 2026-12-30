@@ -5,7 +5,7 @@ body{font-family:system-ui,Tahoma;background:var(--bg);color:var(--text);margin:
 h1,h3{color:var(--main)}h1{text-align:center}
 input,select,button{width:100%;padding:14px;margin:6px 0;border-radius:14px;border:1.5px solid var(--main);background:var(--card);color:var(--text);font-size:16px}
 button{background:var(--main);color:#fff;font-weight:800;border:0;cursor:pointer}.ghost{background:var(--card);color:var(--main);border:1.5px solid var(--main)}
-.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.hidden{display:none!important}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.hidden{display:none!important}.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:99;padding:16px}.modalBox{background:var(--card);color:var(--text);border-radius:24px;padding:20px;width:100%;max-width:420px;max-height:90vh;overflow:auto}.modalBox h3{margin:0 0 4px;color:var(--main)}
 .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;background:transparent;border:0;box-shadow:none;padding:0}
 .tabs button{background:var(--card);color:var(--text);border:1px solid var(--main);border-radius:18px;padding:16px 4px;font-size:14px}
 .big{font-size:22px;font-weight:800;color:var(--main)}img.banner{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:16px;margin-top:10px}
@@ -74,7 +74,7 @@ img.banner{height:150px;max-height:150px}
 input,select,button{padding:8px 10px;font-size:13px}
 body{font-size:13px}
 </style></head><body>
-<div class="card" id="authBox" style="display:block"><p id="loading">جاري التحميل...</p><h1>💊 حسابات الصيدلية</h1><p id="version">إصدار 2026-12-29-2</p><p>تسجيل الدخول برقم التليفون أو الإيميل</p>
+<div class="card" id="authBox" style="display:block"><p id="loading">جاري التحميل...</p><h1>💊 حسابات الصيدلية</h1><p id="version">إصدار 2026-12-30-1</p><p>تسجيل الدخول برقم التليفون أو الإيميل</p>
 <div class="row"><button id="mPhone">رقم التليفون</button><button id="mEmail" class="ghost">الإيميل</button></div>
 <input id="ident" placeholder="01xxxxxxxxx" inputmode="tel"><input id="pass" type="password" placeholder="الباسورد">
 <input id="pname" placeholder="اسم الصيدلية (عند إنشاء حساب)">
@@ -131,6 +131,18 @@ body{font-size:13px}
 <button onclick="uploadBanner()">رفع صورة الإعلان</button><p id="upMsg"></p><h4>🖼️ صور الإعلان المرفوعة</h4><div id="bannerList"></div>
 <button id="saveConfig">حفظ الإعلان ورقم المطور</button></div></div></div>
 
+<div id="editModal" class="modal hidden"><div class="modalBox">
+<h3>💊 حسابات الصيدلية</h3><p id="editTitle" style="margin:0 0 10px;font-weight:700"></p>
+<div id="editLabelRow"><label id="editLabelName">الشركة</label><select id="editLabel"></select></div>
+<label>تاريخ العملية</label><input type="date" id="editDate">
+<label>المبلغ</label><input type="number" id="editAmount" inputmode="decimal">
+<label>ملاحظة</label><input id="editNote" placeholder="ملاحظة">
+<div class="row"><button onclick="saveEdit()">💾 حفظ التعديل</button>
+<button class="ghost" onclick="closeEdit()">إلغاء</button></div></div></div>
+<div id="confirmModal" class="modal hidden"><div class="modalBox">
+<h3>💊 حسابات الصيدلية</h3><p id="confirmText" style="font-weight:700"></p>
+<div class="row"><button id="confirmYes" style="background:#c62828">حذف</button>
+<button class="ghost" onclick="closeConfirm()">إلغاء</button></div></div></div>
 <script>window.onerror=function(m){var e=document.getElementById("msg");if(e)e.textContent="خطأ: "+m;var l=document.getElementById("loading");if(l)l.textContent=""}</script><script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import{getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged,updatePassword,verifyBeforeUpdateEmail,updateEmail,reauthenticateWithCredential,EmailAuthProvider,sendPasswordResetEmail}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -263,14 +275,29 @@ let ded=S.rates["ded:"+month.value+":"+e],mode=S.rates["mode:"+month.value+":"+e
 return `<p>${e}: ${days.toFixed(2)} يوم، ${hrs} ساعة، ${mode}، سلف ${adv}، المرتب ${salary.toFixed(2)}${ded?`، الصافي بعد السلف ${(salary-adv).toFixed(2)}`:""}</p>`}
 
 
-window.editEntry=async i=>{let e=S.entries[i];
-let d=prompt("التاريخ (سنة-شهر-يوم):",e.date);if(d===null)return;
-let a=prompt("المبلغ:",e.amount);if(a===null)return;
-let l=e.label!==undefined&&e.label!==""?prompt("الاسم / الشركة / النوع:",e.label):e.label;if(l===null)return;
-let n=prompt("ملاحظة:",e.note||"");if(n===null)return;
-e.date=d.trim()||e.date;e.amount=+a||0;e.label=l;e.note=n;await save();render()};
-window.delEntry=async i=>{let e=S.entries[i];if(!confirm("حذف المدخل ده؟ "+e.date+" — "+(e.label||"")+" — "+e.amount))return;
-S.entries.splice(i,1);await save();render()};
+let editIdx=null;
+window.editEntry=i=>{let e=S.entries[i];editIdx=i;
+editTitle.textContent="✏️ تعديل "+(TABS[e.kind]||"العملية");
+let opts=e.kind==="order"?S.companies:e.kind==="expense"?S.expenseTypes:e.kind==="advance"?["👑 صاحب الصيدلية",...S.employees]:null;
+editLabelRow.classList.toggle("hidden",!opts);
+editLabelName.textContent=e.kind==="order"?"الشركة":e.kind==="expense"?"نوع المصروف":"السلفة لمين؟";
+if(opts){if(e.label&&!opts.includes(e.label))opts=[e.label,...opts];
+editLabel.innerHTML=opts.map(o=>`<option ${o===e.label?"selected":""}>${o}</option>`).join("")}
+editDate.value=e.date;editAmount.value=e.amount;editNote.value=e.note||"";
+editModal.classList.remove("hidden")};
+window.closeEdit=()=>editModal.classList.add("hidden");
+window.saveEdit=async()=>{let e=S.entries[editIdx];if(!e)return closeEdit();
+if(!editDate.value)return editDate.focus();
+e.date=editDate.value;e.amount=+editAmount.value||0;e.note=editNote.value;
+if(!editLabelRow.classList.contains("hidden"))e.label=editLabel.value;
+await save();closeEdit();render()};
+let confirmAction=null;
+window.closeConfirm=()=>confirmModal.classList.add("hidden");
+confirmYes.onclick=async()=>{closeConfirm();if(confirmAction)await confirmAction()};
+window.delEntry=i=>{let e=S.entries[i];
+confirmText.textContent="حذف المدخل ده؟ "+e.date+" — "+(e.label||"")+" — "+(+e.amount).toLocaleString();
+confirmAction=async()=>{S.entries.splice(i,1);await save();render()};
+confirmModal.classList.remove("hidden")};
 function attList(e,i){let rows=Object.entries(S.attendance).filter(([k])=>k.startsWith(month.value)&&k.endsWith(":"+e)).sort();
 if(!rows.length)return"";return "<h4>أيام مسجلة هذا الشهر</h4>"+rows.map(([k,v])=>{let d=k.slice(0,10);
 return `<div class="line"><span>${d} — ${v.hours!=null?v.hours+" ساعة":v.equiv==0?"غائب":v.equiv+" يوم"} — شيفت ${v.shift} ساعة</span><span style="display:flex;gap:6px"><button style="width:auto" onclick="editAtt(${i},'${d}',${v.equiv},${v.shift},${v.hours!=null?v.hours:"''"})">✏️</button><button style="width:auto;background:#c62828" onclick="delAtt('${k.replace(/'/g,"\\'")}')">🗑️</button></span></div>`}).join("")}
