@@ -74,7 +74,7 @@ img.banner{height:150px;max-height:150px}
 input,select,button{padding:8px 10px;font-size:13px}
 body{font-size:13px}
 </style></head><body>
-<div class="card" id="authBox" style="display:block"><p id="loading">جاري التحميل...</p><h1>💊 حسابات الصيدلية</h1><p id="version">إصدار 2026-12-30-1</p><p>تسجيل الدخول برقم التليفون أو الإيميل</p>
+<div class="card" id="authBox" style="display:block"><p id="loading">جاري التحميل...</p><h1>💊 حسابات الصيدلية</h1><p id="version">إصدار 2026-12-30-2</p><p>تسجيل الدخول برقم التليفون أو الإيميل</p>
 <div class="row"><button id="mPhone">رقم التليفون</button><button id="mEmail" class="ghost">الإيميل</button></div>
 <input id="ident" placeholder="01xxxxxxxxx" inputmode="tel"><input id="pass" type="password" placeholder="الباسورد">
 <input id="pname" placeholder="اسم الصيدلية (عند إنشاء حساب)">
@@ -127,6 +127,12 @@ body{font-size:13px}
 <label>الدولة</label><select id="country"><option>مصر</option><option>السعودية</option><option>الإمارات</option><option>الكويت</option><option>الأردن</option><option>أخرى</option></select>
 <label>العملة</label><select id="currency"><option>جنيه مصري</option><option>ريال سعودي</option><option>درهم إماراتي</option><option>دينار كويتي</option><option>دينار أردني</option><option>دولار</option></select>
 <div id="owner" class="hidden"><p>أنت المالك: تحكم في الإعلان ورقم المطور عند كل المستخدمين</p><p class="big"><span>🟢 المتصلون بالبرنامج أونلاين حاليًا</span><b id="onlineCount">—</b></p>
+<h4>👥 المستخدمون المسجلون</h4>
+<select id="userList" size="5" style="height:auto"></select>
+<p id="userInfo"></p>
+<div class="row"><button onclick="resetUserPass()">📧 إرسال رابط تغيير الباسورد</button>
+<button id="blockBtn" style="background:#c62828" onclick="toggleBlock()">🚫 حظر المستخدم</button></div>
+<p id="adminMsg"></p>
 <input id="newDev" placeholder="رقم المطور"><label>📢 صورة الإعلان من هاتفك</label><input type="file" id="bannerFile" accept="image/*">
 <button onclick="uploadBanner()">رفع صورة الإعلان</button><p id="upMsg"></p><h4>🖼️ صور الإعلان المرفوعة</h4><div id="bannerList"></div>
 <button id="saveConfig">حفظ الإعلان ورقم المطور</button></div></div></div>
@@ -187,15 +193,44 @@ window.delBanner=async i=>{if(!confirm("مسح الصورة دي عند كل ا�
 let d=(await getDoc(doc(db,"config","app"))).data()||{};let imgs=d.bannerImages||[];imgs.splice(i,1);
 await setDoc(doc(db,"config","app"),{bannerImages:imgs,developerPhone:d.developerPhone||""})};
 
-let presenceTimer=null,unsubPresence=null;
-function startPresence(u){let beat=()=>setDoc(doc(db,"presence",u.uid),{lastSeen:Date.now()}).catch(()=>{});
-beat();clearInterval(presenceTimer);presenceTimer=setInterval(beat,30000);
+let presenceTimer=null,unsubPresence=null,unsubUsers=null,allUsers=[];
+function startPresence(u){let beat=()=>{let d={email:u.email,lastSeen:Date.now(),pharmacyName:S.pharmacyName||""};
+setDoc(doc(db,"presence",u.uid),d).catch(()=>{});
+setDoc(doc(db,"users",u.uid),d,{merge:true}).catch(()=>{})};
+beat();clearInterval(presenceTimer);presenceTimer=setInterval(beat,20000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)beat()});
-if(u.email===OWNER){if(unsubPresence)unsubPresence();
-unsubPresence=onSnapshot(collection(db,"presence"),snap=>{let now=Date.now(),n=0;
-snap.forEach(d=>{if(now-(d.data().lastSeen||0)<90000)n++});
-let el=document.getElementById("onlineCount");if(el)el.textContent=n},
-()=>{let el=document.getElementById("onlineCount");if(el)el.textContent="فعّل قواعد Firestore الجديدة"})}}
+onSnapshot(doc(db,"users",u.uid),snap=>{if(snap.exists()&&snap.data().blocked&&u.email!==OWNER){
+msg.textContent="🚫 الحساب ده محظور من المطور، تواصل مع المطور";signOut(auth)}},()=>{});
+if(u.email===OWNER){if(unsubUsers)unsubUsers();
+unsubUsers=onSnapshot(collection(db,"users"),snap=>{allUsers=[];
+snap.forEach(d=>allUsers.push({uid:d.id,...d.data()}));
+drawUsers()},()=>{let el=document.getElementById("onlineCount");
+if(el)el.textContent="فعّل قواعد Firestore الجديدة"})}}
+function drawUsers(){let now=Date.now();
+let on=allUsers.filter(x=>now-(x.lastSeen||0)<90000);
+let el=document.getElementById("onlineCount");if(el)el.textContent=on.length;
+let sel=document.getElementById("userList");if(!sel)return;let cur=sel.value;
+sel.innerHTML=allUsers.sort((a,b)=>(b.lastSeen||0)-(a.lastSeen||0)).map(x=>{
+let login=x.email&&x.email.endsWith("@phone.pharmacy-accounting.app")?"📱 0"+x.email.split("@")[0].slice(2):"✉️ "+(x.email||"");
+let st=now-(x.lastSeen||0)<90000?"🟢 أونلاين":"⚪ غير متصل";
+return `<option value="${x.uid}">${st} — ${login}${x.pharmacyName?" — "+x.pharmacyName:""}${x.blocked?" — 🚫 محظور":""}</option>`}).join("");
+if(cur)sel.value=cur;showUserInfo()}
+setInterval(()=>{if(user&&user.email===OWNER)drawUsers()},30000);
+function selUser(){return allUsers.find(x=>x.uid===document.getElementById("userList").value)}
+window.showUserInfo=()=>{let x=selUser(),el=document.getElementById("userInfo");if(!el)return;
+el.textContent=x?("آخر ظهور: "+(x.lastSeen?new Date(x.lastSeen).toLocaleString("ar-EG"):"—")+(x.blocked?" — محظور":"")):"لسه مفيش مستخدمين ظهروا، هيظهروا لما يفتحوا النسخة الجديدة";
+let b=document.getElementById("blockBtn");if(b)b.textContent=x&&x.blocked?"✅ فك الحظر":"🚫 حظر المستخدم"};
+document.addEventListener("change",e=>{if(e.target.id==="userList")showUserInfo()});
+window.resetUserPass=async()=>{let x=selUser();if(!x)return adminMsg.textContent="⚠️ اختر مستخدم الأول";
+if(!x.email||x.email.endsWith("@phone.pharmacy-accounting.app"))
+return adminMsg.textContent="⚠️ الحساب ده مسجل برقم تليفون، مفيش إيميل يوصله رابط تغيير الباسورد";
+try{await sendPasswordResetEmail(auth,x.email);
+adminMsg.textContent="✅ اتبعت رابط تغيير الباسورد على "+x.email}catch(e){adminMsg.textContent="⚠️ "+e.message}};
+window.toggleBlock=async()=>{let x=selUser();if(!x)return adminMsg.textContent="⚠️ اختر مستخدم الأول";
+if(x.email===OWNER)return adminMsg.textContent="⚠️ ماينفعش تحظر نفسك";
+try{await setDoc(doc(db,"users",x.uid),{blocked:!x.blocked},{merge:true});
+adminMsg.textContent=x.blocked?"✅ اتفك حظر "+x.email:"🚫 اتحظر "+x.email+" ومش هيقدر يستخدم البرنامج"}
+catch(e){adminMsg.textContent="⚠️ "+e.message}};
 onAuthStateChanged(auth,async u=>{user=u;authEl();if(!u){clearInterval(presenceTimer);return}startPresence(u);let s=await getDoc(doc(db,"pharmacies",u.uid));if(s.exists())S={...S,...s.data().state};
 who.textContent=(S.pharmacyName||"صيدليتي")+" — "+(u.email===OWNER?"المالك والمطور":ident.value||u.email);owner.classList.toggle("hidden",u.email!==OWNER);render();showLogin()});
 function authEl(){$("authBox").classList.toggle("hidden",!!user);$("appBox").classList.toggle("hidden",!user)}
