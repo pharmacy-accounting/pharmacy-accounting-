@@ -74,9 +74,9 @@ img.banner{height:150px;max-height:150px}
 input,select,button{padding:8px 10px;font-size:13px}
 body{font-size:13px}
 </style></head><body>
-<div class="card" id="authBox" style="display:block"><p id="loading">جاري التحميل...</p><h1>💊 حسابات الصيدلية</h1><p id="version">إصدار 2026-12-30-2</p><p>تسجيل الدخول برقم التليفون أو الإيميل</p>
+<div class="card" id="authBox" style="display:block"><p id="loading">جاري التحميل...</p><h1>💊 حسابات الصيدلية</h1><p id="version">إصدار 2026-12-30-3</p><p>تسجيل الدخول برقم التليفون أو الإيميل</p>
 <div class="row"><button id="mPhone">رقم التليفون</button><button id="mEmail" class="ghost">الإيميل</button></div>
-<input id="ident" placeholder="01xxxxxxxxx" inputmode="tel"><input id="pass" type="password" placeholder="الباسورد">
+<input id="ident" placeholder="01xxxxxxxxx" inputmode="tel"><div class="row"><input id="pass" type="password" placeholder="الباسورد" style="flex:4"><button type="button" class="ghost" style="flex:1" onclick="pass.type=pass.type==='password'?'text':'password'">👁️</button></div>
 <input id="pname" placeholder="اسم الصيدلية (عند إنشاء حساب)">
 <button id="register">إنشاء حساب جديد</button><button id="login" class="ghost">تسجيل الدخول</button>
 <button id="forgot" class="ghost" style="background:none;border:none;color:var(--main);font-weight:700">نسيت كلمة السر؟</button>
@@ -158,15 +158,21 @@ const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);a
 const OWNER="mohamed.anwer7766@gmail.com";let mode="phone",user=null,tab="revenue",bannerIdx=0,banners=[];
 let S={pharmacyName:"",profile:{},companies:["شركة 1"],expenseTypes:["إيجار","كهرباء","مياه"],employees:[],entries:[],attendance:{},rates:{}};
 const $=id=>document.getElementById(id);document.getElementById("loading").textContent="";$("month").value=new Date().toISOString().slice(0,7);
-mPhone.onclick=()=>{mode="phone";ident.placeholder="01xxxxxxxxx";ident.inputMode="tel"};
-mEmail.onclick=()=>{mode="email";ident.placeholder="email@example.com";ident.inputMode="email"};
-const emailOf=()=>{let v=ident.value.trim();if(mode==="email")return v.toLowerCase();let d=v.replace(/\D/g,"");if(d.startsWith("20"))d=d.slice(2);if(d.startsWith("0"))d=d.slice(1);return "20"+d+"@phone.pharmacy-accounting.app"};
+function setMode(m){mode=m;mPhone.classList.toggle("ghost",m!=="phone");mEmail.classList.toggle("ghost",m!=="email");
+ident.placeholder=m==="phone"?"01xxxxxxxxx":"email@example.com";ident.inputMode=m==="phone"?"tel":"email"}
+mPhone.onclick=()=>setMode("phone");mEmail.onclick=()=>setMode("email");
+ident.oninput=()=>{if(ident.value.includes("@")&&mode!=="email")setMode("email")};
+const normDigits=v=>v.replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/[۰-۹]/g,c=>"۰۱۲۳۴۵۶۷۸۹".indexOf(c));
+const emailOf=()=>{let v=normDigits(ident.value).trim().replace(/\s+/g,"");
+if(v.includes("@")){setMode("email");return v.toLowerCase()}
+let d=v.replace(/\D/g,"");if(d.startsWith("0020"))d=d.slice(4);else if(d.startsWith("20")&&d.length>10)d=d.slice(2);
+if(d.startsWith("0"))d=d.slice(1);return "20"+d+"@phone.pharmacy-accounting.app"};
 const err=e=>msg.textContent={"auth/email-already-in-use":"الحساب موجود، سجل دخول","auth/invalid-credential":"الرقم/الإيميل أو الباسورد غلط","auth/weak-password":"الباسورد 6 على الأقل"}[e.code]||e.message;
 register.onclick=async()=>{try{let c=await createUserWithEmailAndPassword(auth,emailOf(),pass.value);S.pharmacyName=pname.value;await save()}catch(e){err(e)}};
 login.onclick=()=>signInWithEmailAndPassword(auth,emailOf(),pass.value).catch(err);
 logout.onclick=()=>signOut(auth);
 forgot.onclick=()=>{resetBox.classList.toggle("hidden");
-if(mode==="email"&&ident.value.includes("@"))resetEmail.value=ident.value.trim();
+if(ident.value.includes("@"))resetEmail.value=ident.value.trim();
 if(!resetBox.classList.contains("hidden"))resetEmail.focus()};
 sendReset.onclick=async()=>{let em=resetEmail.value.trim().toLowerCase();
 if(!em.includes("@")){msg.textContent="⚠️ اكتب الإيميل المسجل به الحساب";return}
